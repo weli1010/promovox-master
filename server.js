@@ -129,11 +129,13 @@ async function mixar(p, dir) {
   const mdb = Number(p.musica_db !== undefined ? p.musica_db : MUSICA_DB);
   const lufs = Number(p.lufs || MIX_LUFS);
   if (musIdx >= 0) {
-    f.push("[fg]asplit=2[fg1][fg2]");
+    // formato fixo (estereo 44,1 kHz) antes de cada juncao: versoes novas do ffmpeg nao conseguem escolher sozinhas
+    // ("Cannot select channel layout for the link between filters") e a mixagem com musica falhava sempre
+    f.push("[fg]" + FMT + ",asplit=2[fg1][fg2]");
     const fim = (D + 1.2).toFixed(2), ini = Math.max(0, D + 1.2 - 1.5).toFixed(2);
-    f.push("[" + musIdx + ":a]" + FMT + ",aloop=loop=-1:size=2000000000,atrim=duration=" + fim + ",loudnorm=I=-16:TP=-1.5:LRA=7,aresample=44100,volume=" + mdb + "dB,afade=t=out:st=" + ini + ":d=1.5[m]");
-    f.push("[m][fg1]sidechaincompress=threshold=0.02:ratio=" + ratio + ":attack=30:release=500:makeup=1[md]");
-    f.push("[fg2][md]amix=inputs=2:normalize=0:duration=longest,loudnorm=I=" + lufs + ":TP=-1:LRA=11,aresample=48000[o]");
+    f.push("[" + musIdx + ":a]" + FMT + ",aloop=loop=-1:size=2000000000,atrim=duration=" + fim + ",loudnorm=I=-16:TP=-1.5:LRA=7,aresample=44100," + FMT + ",volume=" + mdb + "dB,afade=t=out:st=" + ini + ":d=1.5[m]");
+    f.push("[m][fg1]sidechaincompress=threshold=0.02:ratio=" + ratio + ":attack=30:release=500:makeup=1," + FMT + "[md]");
+    f.push("[fg2][md]amix=inputs=2:normalize=0:duration=longest,loudnorm=I=" + lufs + ":TP=-1:LRA=11,aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo[o]");
   } else {
     f.push("[fg]loudnorm=I=" + lufs + ":TP=-1:LRA=11,aresample=48000[o]");
   }
